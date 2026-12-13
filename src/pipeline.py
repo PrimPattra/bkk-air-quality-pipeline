@@ -8,7 +8,17 @@ import psycopg
 import requests
 from dotenv import load_dotenv
 
+import logging
+
 load_dotenv()
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+log = logging.getLogger("pipeline")
+
+
 
 API_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 BKK = ZoneInfo("Asia/Bangkok")
@@ -49,9 +59,9 @@ def extract(lat, lon):
             return response.json()
         except requests.RequestException as e:
             if attempt == MAX_RETRIES:
-                raise  # ลองครบแล้ว ยอมแพ้ ส่ง error ต่อ (fail loudly)
+                raise  # ลองครบแล้ว ยอมแพ้และส่ง error ต่อ
             wait = 2 ** attempt  # 2, 4 วินาที
-            print(f"Attempt {attempt} failed: {e}. Retrying in {wait}s")
+            log.warning("Attempt %d failed: %s. Retrying in %ds", attempt, e, wait)
             time.sleep(wait)
 
 def transform(city, data):
@@ -80,18 +90,18 @@ def main():
             data = extract(lat, lon)
             rows = transform(city, data)
         except Exception as e:
-            print(f"{city}: FAILED ({e})")
+            log.error("%s: FAILED after retries (%s)", city, e)
             failed.append(city)
-            continue  # ข้ามไปเมืองถัดไป
-        print(f"{city}: {len(rows)} rows")
+            continue 
+        log.info("%s: %d rows", city, len(rows))
         all_rows.extend(rows)
 
     if all_rows:
         load(all_rows)
-    print(f"Loaded {len(all_rows)} rows, failed cities: {failed or 'none'}")
+    log.info("Loaded %d rows, failed cities: %s", len(all_rows), failed or "none")
 
     if failed:
-        sys.exit(1)  # บอกโลกภายนอกว่ารอบนี้ไม่สมบูรณ์
+        sys.exit(1) 
 
 if __name__ == "__main__":
     main()
