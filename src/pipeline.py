@@ -1,14 +1,16 @@
+import logging
 import os
+import sys
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
-import time
 
-import sys
 import psycopg
 import requests
 from dotenv import load_dotenv
 
-import logging
+from quality import run_checks
+
 
 load_dotenv()
 
@@ -71,14 +73,17 @@ def transform(city, data):
         for t, pm25, pm10 in zip(h["time"], h["pm2_5"], h["pm10"], strict=True)
     ]
 
-def load(rows):
-    with psycopg.connect(
+def get_connection():
+    return psycopg.connect(
         host=os.getenv("POSTGRES_HOST", "localhost"),
         port=os.getenv("POSTGRES_PORT", "5432"),
         dbname=os.getenv("POSTGRES_DB"),
         user=os.getenv("POSTGRES_USER"),
         password=os.getenv("POSTGRES_PASSWORD"),
-    ) as conn:
+    )
+
+def load(rows):
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.executemany(UPSERT_SQL, rows)
 
@@ -92,7 +97,7 @@ def main():
         except Exception as e:
             log.error("%s: FAILED after retries (%s)", city, e)
             failed.append(city)
-            continue 
+            continue
         log.info("%s: %d rows", city, len(rows))
         all_rows.extend(rows)
 
@@ -100,8 +105,11 @@ def main():
         load(all_rows)
     log.info("Loaded %d rows, failed cities: %s", len(all_rows), failed or "none")
 
-    if failed:
-        sys.exit(1) 
+    with get_connection() as conn:
+        dq_ok = run_checks(conn, CITIES)
+
+    if failed or not dq_ok:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
