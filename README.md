@@ -84,25 +84,32 @@ Uniqueness is not checked in code because the primary key enforces it. Any faile
 
 ## Getting started
 
-Prerequisites: Docker, Python 3.12+
+Prerequisites: Docker
 
 ```bash
-# 1. Configure credentials
 cp .env.example .env
+docker compose up --build
+```
 
-# 2. Start PostgreSQL (the table is created automatically)
-docker compose up -d
+This starts PostgreSQL (the table is created automatically), builds the pipeline image, runs one load and the data quality checks. Run the pipeline again at any time with:
 
-# 3. Install dependencies
+```bash
+docker compose run --rm pipeline
+```
+
+### Local development
+
+Prerequisites: Python 3.12+
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-# 4. Run the pipeline
-python src/pipeline.py
-
-# 5. Run the tests
-pytest -v
+docker compose up -d db     # start only the database
+python src/pipeline.py      # run the pipeline locally
+pytest -v                   # run the tests
+ruff check src tests        # lint
 ```
 
 Example output:
@@ -139,7 +146,7 @@ Primary key: `(city, ts)`
 ## Roadmap
 
 - [x] CI with GitHub Actions (tests + linting on every push)
-- [ ] Containerize the pipeline and run the whole stack with one `docker compose up`
+- [x] Containerize the pipeline and run the whole stack with one `docker compose up`
 - [ ] Hourly scheduling
 - [ ] Monitoring dashboard (Grafana) for run status, row counts and freshness
 - [ ] At larger scale: orchestration with Airflow, streaming ingestion with Kafka, processing with Spark
