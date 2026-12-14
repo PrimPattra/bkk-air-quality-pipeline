@@ -1,4 +1,5 @@
 # Bangkok Air Quality Pipeline
+![CI](https://github.com/PrimPattra/bkk-air-quality-pipeline/actions/workflows/ci.yml/badge.svg)
 
 An automated batch data pipeline that ingests hourly **PM2.5** and **PM10** air-quality data for six Thai cities from the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) and loads it into **PostgreSQL**. It is built to be safe to re-run, resilient to API failures, and checked for data quality on every run.
 
