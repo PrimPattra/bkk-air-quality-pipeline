@@ -11,7 +11,6 @@ from dotenv import load_dotenv
 
 from quality import run_checks
 
-
 load_dotenv()
 
 logging.basicConfig(
@@ -19,7 +18,6 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(message)s",
 )
 log = logging.getLogger("pipeline")
-
 
 
 API_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
@@ -45,6 +43,7 @@ UPSERT_SQL = """
 
 MAX_RETRIES = 3
 
+
 def extract(lat, lon):
     params = {
         "latitude": lat,
@@ -62,9 +61,10 @@ def extract(lat, lon):
         except requests.RequestException as e:
             if attempt == MAX_RETRIES:
                 raise  # ลองครบแล้ว ยอมแพ้และส่ง error ต่อ
-            wait = 2 ** attempt  # 2, 4 วินาที
+            wait = 2**attempt  # 2, 4 วินาที
             log.warning("Attempt %d failed: %s. Retrying in %ds", attempt, e, wait)
             time.sleep(wait)
+
 
 def transform(city, data):
     h = data["hourly"]
@@ -72,6 +72,7 @@ def transform(city, data):
         (city, datetime.fromisoformat(t).replace(tzinfo=BKK), pm25, pm10)
         for t, pm25, pm10 in zip(h["time"], h["pm2_5"], h["pm10"], strict=True)
     ]
+
 
 def get_connection():
     return psycopg.connect(
@@ -82,10 +83,11 @@ def get_connection():
         password=os.getenv("POSTGRES_PASSWORD"),
     )
 
+
 def load(rows):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.executemany(UPSERT_SQL, rows)
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.executemany(UPSERT_SQL, rows)
+
 
 def main():
     all_rows = []
@@ -94,7 +96,7 @@ def main():
         try:
             data = extract(lat, lon)
             rows = transform(city, data)
-        except Exception as e:
+        except (requests.RequestException, KeyError, ValueError) as e:
             log.error("%s: FAILED after retries (%s)", city, e)
             failed.append(city)
             continue
@@ -110,6 +112,7 @@ def main():
 
     if failed or not dq_ok:
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

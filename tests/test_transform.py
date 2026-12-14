@@ -8,7 +8,7 @@ from pipeline import transform
 BKK = ZoneInfo("Asia/Bangkok")
 
 
-def make_data(times, pm25, pm10): #fake JSON
+def make_data(times, pm25, pm10):  # fake JSON
     return {"hourly": {"time": times, "pm2_5": pm25, "pm10": pm10}}
 
 

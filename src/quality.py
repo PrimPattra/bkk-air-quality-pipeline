@@ -3,7 +3,7 @@ import logging
 log = logging.getLogger("pipeline.quality")
 
 
-def check_range(cur): #Validity
+def check_range(cur):  # Validity
     cur.execute("""
         SELECT count(*) FROM raw_air_quality
         WHERE pm2_5 < 0 OR pm2_5 > 1000 OR pm10 < 0 OR pm10 > 2000
@@ -12,14 +12,14 @@ def check_range(cur): #Validity
     return bad == 0, f"{bad} rows out of range"
 
 
-def check_freshness(cur, max_age_hours=2): #Freshness
+def check_freshness(cur, max_age_hours=2):  # Freshness
     cur.execute("SELECT now() - max(loaded_at) FROM raw_air_quality")
     age = cur.fetchone()[0]
     ok = age is not None and age.total_seconds() < max_age_hours * 3600
     return ok, f"last load was {age} ago"
 
 
-def check_completeness(cur, cities): #Completeness ครบ 24 ชม.ไหม
+def check_completeness(cur, cities):  # Completeness ครบ 24 ชม.ไหม
     cur.execute("""
         SELECT city, count(*) FROM raw_air_quality
         WHERE ts >= (date_trunc('day', now() AT TIME ZONE 'Asia/Bangkok')
