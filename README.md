@@ -21,7 +21,9 @@ Cities: Bangkok, Chiang Mai, Khon Kaen, Nakhon Ratchasima, Phuket, Hat Yai.
 - **Python**: requests, psycopg 3, python-dotenv, logging
 - **PostgreSQL 16** running in **Docker Compose** with a persistent volume
 - **pytest** for unit tests
+- **Docker** (Dockerfile for the pipeline) and **Docker Compose** for the full stack
 - **Git / GitHub**, developed on **Linux** (Ubuntu on WSL2)
+- **GitHub Actions** CI running ruff and pytest on every push
 
 ## Key design decisions
 
